@@ -8,6 +8,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Path,
     Request,
     Response,
     UploadFile,
@@ -30,7 +31,7 @@ from models.sessions import UserSession
 from models.users import User
 from rate_limit import limiter
 from schemas.auth import LoginRequest, RegisterRequest
-from schemas.user import AvatarResponse, UserResponse
+from schemas.user import AvatarResponse, PublicUserResponse, UserResponse
 from security import hash_password, verify_password
 from services.avatar import delete_avatar, upload_avatar
 
@@ -235,3 +236,26 @@ def update_avatar(
 
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.get("/{user_id}", response_model=PublicUserResponse)
+def get_user(
+    response: Response,
+    user_id: Annotated[int, Path(gt=0)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    user = db.scalar(
+        select(User).where(
+            User.id == user_id,
+            User.is_active.is_(True),
+        )
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found.",
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+    return user

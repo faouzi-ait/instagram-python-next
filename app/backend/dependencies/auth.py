@@ -25,13 +25,15 @@ def set_session_cookie(
     token: str,
     expires_at: datetime,
 ):
+    is_production = os.environ.get("APP_ENV") == "production"
+
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
         expires=expires_at,
         httponly=True,
-        secure=os.environ.get("APP_ENV") == "production",
-        samesite="lax",
+        secure=is_production,
+        samesite="none" if is_production else "lax",
         path="/",
     )
 
